@@ -1,24 +1,28 @@
 from typing import Any
 
-from rest_framework import viewsets
+from rest_framework import views, viewsets
 
 from .filters import AlbumFilter, ArtistFilter, TrackFilter
-from .models import Album, Artist, Track
-from .serializers import AlbumSerializer, ArtistSerializer, TrackSerializer
+from .models import Album, Artist, Track, Playlist
+from .serializers import AlbumSerializer, ArtistSerializer, TrackSerializer, PlaylistSerializer
 
 
-class BaseAPIViewSet(viewsets.ReadOnlyModelViewSet):
+class BaseAPIView(views.APIView):
     lookup_field = "uuid"
     lookup_url_kwarg = "uuid"
 
 
-class ArtistViewSet(BaseAPIViewSet):
+class ReadOnlyModelViewSet(BaseAPIView, viewsets.ReadOnlyModelViewSet):
+    pass
+
+
+class ArtistViewSet(ReadOnlyModelViewSet):
     queryset = Artist.objects.all()
     serializer_class = ArtistSerializer
     filterset_class = ArtistFilter
 
 
-class AlbumViewSet(BaseAPIViewSet):
+class AlbumViewSet(ReadOnlyModelViewSet):
     queryset = Album.objects.all()
     serializer_class = AlbumSerializer
     filterset_class = AlbumFilter
@@ -28,7 +32,7 @@ class AlbumViewSet(BaseAPIViewSet):
         return queryset.select_related("artist").prefetch_related("tracks")
 
 
-class TrackViewSet(BaseAPIViewSet):
+class TrackViewSet(ReadOnlyModelViewSet):
     queryset = Track.objects.all()
     serializer_class = TrackSerializer
     filterset_class = TrackFilter
@@ -36,3 +40,11 @@ class TrackViewSet(BaseAPIViewSet):
     def get_queryset(self) -> Any:
         queryset = super().get_queryset()
         return queryset.select_related("album", "album__artist")
+
+class PlaylistViewSet(BaseAPIView, viewsets.ModelViewSet):
+    queryset = Playlist.objects.all()
+    serializer_class = PlaylistSerializer
+
+    def get_queryset(self) -> Any:
+        queryset = super().get_queryset()
+        return queryset.prefetch_related("tracks")

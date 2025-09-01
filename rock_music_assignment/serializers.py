@@ -3,7 +3,7 @@ from rest_framework import serializers
 from rest_framework.reverse import reverse as drf_reverse
 
 from .fields import UUIDHyperlinkedIdentityField
-from .models import Album, Artist, Track
+from .models import Album, Artist, Track, Playlist, PlaylistTrack
 
 
 class TrackAlbumArtistSerializer(serializers.ModelSerializer):
@@ -76,3 +76,24 @@ class ArtistSerializer(serializers.ModelSerializer):
     def get_albums_url(self, artist: Artist) -> str:
         path = drf_reverse("album-list", request=self.context["request"])
         return str(furl(path).set({"artist_uuid": artist.uuid}).url)
+
+class PlaylistTrackSerializer(serializers.ModelSerializer):
+    track = TrackSerializer()
+    
+    class Meta:
+        model = PlaylistTrack
+        fields = ('uuid', 'track', 'track_order')
+
+class PlaylistSerializer(serializers.ModelSerializer):
+    uuid = serializers.ReadOnlyField()
+    tracks = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Playlist
+        fields = ('uuid', 'name', 'tracks')
+    
+    def get_tracks(self, obj):
+        play_list_tracks = PlaylistTrack.objects.select_related('track').filter(
+            playlist=obj
+        )
+        return PlaylistTrackSerializer(play_list_tracks, many=True, context=self.context).data
