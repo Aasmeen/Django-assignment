@@ -64,3 +64,14 @@ class PlaylistViewSet(BaseAPIView, viewsets.ModelViewSet):
         except Exception as e:
             # for now returning general response but can be divided on the basis of error
             return Response(data="Track was not added", status=status.HTTP_200_OK)
+    
+    @action(methods=['post'], detail=True, url_name="reordertrack")
+    def reordertrack(self, request: Request, uuid=None, **krwargs) -> Response:
+        playlist = self.get_object()
+        track_ordering = request.data["track_ordering"]
+        try:
+            playlist.reorder_track(track_ordering)
+            return Response(data="Track ordered successfully", status=status.HTTP_200_OK)
+        except Exception as e:
+            # for now returning general response but can be divided on the basis of error
+            return Response(data="Track was not ordered", status=status.HTTP_200_OK)

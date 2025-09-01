@@ -118,6 +118,17 @@ class Playlist(UUIDModel):
             track_order=track_count+1
         )
 
+    def reorder_track(self, track_orders: Dict) -> None:
+        track_uuids = [UUID(track_order_id) for track_order_id in track_orders.keys()]
+        playlist_tracks = PlaylistTrack.objects.filter(track__uuid__in=track_uuids)
+        update_playlist_tracks = []
+
+        for playlist_track in playlist_tracks:
+            playlist_track.track_order = track_orders[playlist_track.id]
+            update_playlist_tracks.append(playlist_track)
+            print(playlist_track.values())
+        PlaylistTrack.objects.bulk_update(update_playlist_tracks, ["track_order"])
+
 
 class PlaylistTrack(UUIDModel):
     playlist = models.ForeignKey(
