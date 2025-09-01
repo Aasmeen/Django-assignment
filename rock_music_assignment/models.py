@@ -1,10 +1,10 @@
-from typing import Any, Tuple, Union
-from uuid import uuid4
+from typing import Any, Tuple, Union, Dict
+from uuid import uuid4, UUID
 
 from django.db import models
 from django.urls import reverse
 from django.utils.translation import gettext as _
-
+from django.core.exceptions import ValidationError
 
 class UUIDManager(models.Manager):
     def get_by_natural_key(self, uuid: str) -> Any:
@@ -100,3 +100,39 @@ class Track(UUIDModel):
                 kwargs={"object_id": self.pk},
             )
         )
+
+
+class Playlist(UUIDModel):
+    name = models.CharField(max_length=100, help_text=_("The playlist name"))
+    tracks = models.ManyToManyField(Track, help_text=_("The tracks in a playlist"), through="PlaylistTrack")
+
+    @property
+    def track_count(self):
+        return self.tracks.count()
+
+class PlaylistTrack(UUIDModel):
+    playlist = models.ForeignKey(
+        Playlist, related_name="playlist", help_text=_("The playlist"), on_delete=models.CASCADE
+    )
+    track = models.ForeignKey(
+        Track, related_name="track", help_text=_("The track belonging to the playlist"), on_delete=models.CASCADE
+    )
+    track_order = models.PositiveIntegerField(help_text=_("Order of the track in the playlist"))
+
+    class Meta:
+        ordering = ("track_order",)
+        indexes = (models.Index(fields=("track_order",)),)
+        constraints = (
+            models.UniqueConstraint(
+                fields=("playlist", "track"), name="unique_track",
+            ),
+        )
+    
+    def clean(self):
+        if self.playlist.track_count == 100:
+            raise ValidationError(message="Playlist can have atmost 100 tracks")
+        return super().clean()
+
+    def save(self, *, force_insert = False, force_update = False, using = None, update_fields = None):
+        self.full_clean()
+        return super().save(force_insert=force_insert, force_update=force_update, using=using, update_fields=update_fields)
