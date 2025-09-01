@@ -1,6 +1,10 @@
 from typing import Any
 
 from rest_framework import views, viewsets
+from rest_framework.decorators import action
+from rest_framework.request import Request
+from rest_framework.response import Response
+from rest_framework import status
 
 from .filters import AlbumFilter, ArtistFilter, TrackFilter
 from .models import Album, Artist, Track, Playlist
@@ -48,3 +52,15 @@ class PlaylistViewSet(BaseAPIView, viewsets.ModelViewSet):
     def get_queryset(self) -> Any:
         queryset = super().get_queryset()
         return queryset.prefetch_related("tracks")
+    
+    @action(methods=['post'], detail=True, url_name="addtrack")
+    def addtrack(self, request: Request, uuid=None, **krwargs) -> Response:
+        playlist = self.get_object()
+        track_id = request.data["track_id"]
+        track = Track.objects.get(uuid=track_id)
+        try:
+            playlist.add_track(track)
+            return Response(data="Track added successfully", status=status.HTTP_200_OK)
+        except Exception as e:
+            # for now returning general response but can be divided on the basis of error
+            return Response(data="Track was not added", status=status.HTTP_200_OK)

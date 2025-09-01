@@ -109,6 +109,15 @@ class Playlist(UUIDModel):
     @property
     def track_count(self):
         return self.tracks.count()
+    
+    def add_track(self, track: Track) -> None:
+        track_count = self.track_count
+        PlaylistTrack.objects.create(
+            playlist=self,
+            track=track,
+            track_order=track_count+1
+        )
+
 
 class PlaylistTrack(UUIDModel):
     playlist = models.ForeignKey(
